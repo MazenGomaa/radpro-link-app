@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- USB serial chips that open the app on attach. Decimal ids (Android). -->
+<resources>
+    <!-- 0x1A86 WCH CH340/CH341 -->
+    <usb-device vendor-id="6790" />
+    <!-- 0x0483:0x5740 STM32 USB CDC -->
+    <usb-device vendor-id="1155" product-id="22336" />
+    <!-- 0x0403 FTDI -->
+    <usb-device vendor-id="1027" />
+    <!-- 0x10C4 Silicon Labs CP210x -->
+    <usb-device vendor-id="4292" />
+    <!-- 0x067B Prolific PL2303 -->
+    <usb-device vendor-id="1659" />
+</resources>
