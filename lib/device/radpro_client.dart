@@ -84,8 +84,12 @@ class RadProClient {
   /// After a kicked request ends, lines are dropped for this long.
   final Duration kickSettle;
 
-  /// What a lone line must look like to be taken as the kick's own reply.
-  static const Set<String> _kickReplies = {'OK 0', 'OK 1'};
+  /// Whether [line] looks like the kick's own reply. For another kick command
+  /// the reply is not known, only that it is short: a reply the CH340 holds
+  /// back is at least 32 bytes (30 without CRLF).
+  bool _isKickReply(String line) => kickCommand == 'GET devicePower'
+      ? line == 'OK 0' || line == 'OK 1'
+      : line.length < 30;
   final LineFramer _framer = LineFramer();
   final Queue<_Pending> _queue = Queue<_Pending>();
   final Completer<void> _closed = Completer<void>();
@@ -195,7 +199,7 @@ class RadProClient {
     // like kick replies, it is the first only when there is one more line
     // than kicks sent (e.g. the request was itself GET devicePower).
     final real =
-        lines.where((l) => !_kickReplies.contains(l)).firstOrNull ??
+        lines.where((l) => !_isKickReply(l)).firstOrNull ??
         (lines.length > kicks ? lines.first : null);
     if (real != null) {
       debugLog.add(

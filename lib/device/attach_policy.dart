@@ -16,7 +16,9 @@ UsbEventKind kindOf(String? action) => switch (action) {
 /// going (hub port, keyboard) never drops it.
 /// - attach: connect only with [autoConnect] on, and only for the remembered
 ///   device (any device when nothing is remembered);
-/// - detach: disconnect only for the open device (or when nothing is open).
+/// - detach: disconnect only for the open device; when nothing is open (a
+///   retry may be pending) only for the remembered one, or any device when
+///   nothing is remembered.
 AttachAction attachPolicy({
   required UsbEventKind kind,
   required UsbDeviceRef? eventDevice,
@@ -33,7 +35,8 @@ AttachAction attachPolicy({
       }
       return AttachAction.connect;
     case UsbEventKind.detached:
-      if (open != null && !open.matches(eventDevice)) {
+      final ours = open ?? remembered;
+      if (ours != null && !ours.matches(eventDevice)) {
         return AttachAction.ignore;
       }
       return AttachAction.disconnect;

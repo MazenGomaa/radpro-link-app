@@ -86,9 +86,17 @@ class DeviceRegistry extends ChangeNotifier {
   /// stored at once.
   ConnectionProfile profileFor(UsbDeviceRef ref, AppSettings settings) {
     final preset = presetFor(vid: ref.vid, pid: ref.pid, settings: settings);
-    final stored = _profiles[ref.key];
-    if (stored != null) {
-      return ConnectionProfile.fromJson(stored.$2, fallback: preset);
+    final key = _storedKey(ref);
+    if (key != null) {
+      final p = ConnectionProfile.fromJson(
+        _profiles[key]!.$2,
+        fallback: preset,
+      );
+      // The serial became known: move the profile to the full key.
+      if (key != ref.key && ref.serial != null) {
+        unawaited(_storeProfile(ref, p));
+      }
+      return p;
     }
     unawaited(_storeProfile(ref, preset));
     return preset;
@@ -99,13 +107,31 @@ class DeviceRegistry extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Key the profile of [ref] is stored under, null when it has none. Android
+  /// hides the serial until USB permission is granted, so the same device can
+  /// come with and without it.
+  String? _storedKey(UsbDeviceRef ref) => _profiles.containsKey(ref.key)
+      ? ref.key
+      : _profiles.entries
+            .where((e) => e.value.$1.matches(ref))
+            .firstOrNull
+            ?.key;
+
   Future<void> _storeProfile(UsbDeviceRef ref, ConnectionProfile p) async {
     final json = p.toJson();
+    final old = _storedKey(ref);
+    if (old != null && ref.serial == null) {
+      ref = _profiles[old]!.$1; // keep the entry that has the serial
+    }
+    if (old != ref.key) _profiles.remove(old);
     _profiles[ref.key] = (ref, json);
     await _prefs.setString(
       '$_profilePrefix${ref.key}',
       jsonEncode({'ref': ref.toJson(), 'profile': json}),
     );
+    if (old != null && old != ref.key) {
+      await _prefs.remove('$_profilePrefix$old');
+    }
   }
 
   static Map<String, Object?>? _decode(Object? raw) {

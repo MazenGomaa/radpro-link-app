@@ -96,6 +96,53 @@ void main() {
     expect(again.profileFor(ch340, AppSettings.defaults).baud, 9600);
   });
 
+  // Android hides the serial until USB permission is granted, so the same
+  // device is listed without it first and with it later.
+  group('serial hidden until permission', () {
+    const hidden = UsbDeviceRef(vid: 0x0483, pid: 0x5740, name: 'a');
+    const shown = UsbDeviceRef(
+      vid: 0x0483,
+      pid: 0x5740,
+      serial: 'A1',
+      name: 'a',
+    );
+    const other = UsbDeviceRef(
+      vid: 0x0483,
+      pid: 0x5740,
+      serial: 'B2',
+      name: 'b',
+    );
+    final d = AppSettings.defaults;
+
+    test('edited profile is used when the serial is hidden again', () async {
+      final r = await DeviceRegistry.load();
+      final p = r.profileFor(shown, d).copyWith(baud: 9600);
+      await r.saveProfile(shown, p);
+      expect(r.profileFor(hidden, d).baud, 9600);
+      await r.remember(hidden, r.profileFor(hidden, d));
+      final again = await DeviceRegistry.load();
+      expect(again.profiledDevices.single.serial, 'A1');
+      expect(again.profileFor(hidden, d).baud, 9600);
+    });
+
+    test('profile made before permission follows the serial', () async {
+      final r = await DeviceRegistry.load();
+      await r.saveProfile(hidden, r.profileFor(hidden, d).copyWith(baud: 9600));
+      expect(r.profileFor(shown, d).baud, 9600);
+      await Future<void>.delayed(Duration.zero);
+      final again = await DeviceRegistry.load();
+      expect(again.profiledDevices.single.serial, 'A1');
+      expect(again.profileFor(shown, d).baud, 9600);
+    });
+
+    test('two units with different serials keep their own profiles', () async {
+      final r = await DeviceRegistry.load();
+      await r.saveProfile(shown, r.profileFor(shown, d).copyWith(baud: 9600));
+      expect(r.profileFor(other, d).baud, 115200);
+      expect(r.profiledDevices.length, 2);
+    });
+  });
+
   group('chooseDevice', () {
     test('remembered device present among two -> that one', () {
       expect(chooseDevice([ftdi, ch340], ch340)!.key, ch340.key);

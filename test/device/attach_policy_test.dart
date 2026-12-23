@@ -113,6 +113,20 @@ void main() {
     );
   });
 
+  test('unrelated detach while the remembered unit is being retried -> ignore',
+      () {
+    expect(
+      attachPolicy(
+        kind: UsbEventKind.detached,
+        eventDevice: keyboard,
+        remembered: unit,
+        open: null,
+        autoConnect: true,
+      ),
+      AttachAction.ignore,
+    );
+  });
+
   test('unknown event or no device -> ignore', () {
     expect(
       attachPolicy(

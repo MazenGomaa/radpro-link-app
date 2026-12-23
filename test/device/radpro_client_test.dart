@@ -268,6 +268,42 @@ void main() {
     });
   });
 
+  // Replies here are emitted by hand, so each case controls what is lost.
+  (String?, Object?) customKick(String line) {
+    String? got;
+    Object? err;
+    fakeAsync((async) {
+      final t = FakeTransport();
+      final c = RadProClient(t, kickCommand: 'GET deviceTime');
+      c
+          .request('GET tubeRate')
+          .then(
+            (r) {
+              got = r.value;
+            },
+            onError: (e) {
+              err = e;
+            },
+          );
+      async.elapse(const Duration(milliseconds: 600)); // kick sent
+      t.emit([...latin1.encode(line), 13, 10]);
+      async.elapse(const Duration(seconds: 1));
+    });
+    return (got, err);
+  }
+
+  test('custom kick command: its reply alone is not taken as the answer', () {
+    final (got, err) = customKick('OK 1762257600');
+    expect(got, isNull);
+    expect(err, isA<RadProTimeout>());
+  });
+
+  test('custom kick command: a lone long reply is still the answer', () {
+    final (got, err) = customKick('OK ${'x' * 40}');
+    expect(got, 'x' * 40);
+    expect(err, isNull);
+  });
+
   test('no kick when the reply arrives promptly', () async {
     final t = FakeTransport(handler: (_) => 'OK 1');
     final c = RadProClient(t);
