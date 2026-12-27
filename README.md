@@ -1,3 +1,5 @@
+> **Note:** This is a vibe coded project and was built by Claude Code, working iteratively with the project owner across design, implementation, review, testing, and fixes, feel free to add your own tests and verification, open issues or reuse.
+
 # Rad Pro Link
 
 An Android app that connects to a **UNI-T UT334A** Geiger counter running
